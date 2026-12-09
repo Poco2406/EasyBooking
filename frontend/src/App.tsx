@@ -1,121 +1,101 @@
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import type { FormEvent } from 'react'
+import { currentAccount, register, signIn, signOut } from './localAuth'
+import SallesEtReservations from './salle-reservation'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [account, setAccount] = useState(currentAccount)
+  const [registration, setRegistration] = useState(false)
+  const [email, setEmail] = useState('')
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [pending, setPending] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+    const fields = new FormData(event.currentTarget)
+    const name = String(fields.get('name') ?? '').trim()
+    const address = email.trim().toLowerCase()
+    const password = String(fields.get('password') ?? '')
+    setError('')
+    setNotice('')
+
+    if (registration && !name) {
+      setError('Saisis ton nom.')
+      return
+    }
+
+    setPending(true)
+    try {
+      if (registration) {
+        await register(name, address, password)
+        setRegistration(false)
+        setNotice('Compte créé. Tu peux te connecter.')
+      } else {
+        setAccount(await signIn(address, password))
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Une erreur est survenue.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  function changeForm() {
+    setRegistration(!registration)
+    setError('')
+    setNotice('')
+  }
+
+  function logout() {
+    signOut()
+    setAccount(null)
+    setNotice('Tu es déconnecté.')
+  }
+
+  if (account) return <SallesEtReservations account={account} onLogout={logout} />
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+    <main className="page">
+      <section className="card" aria-labelledby="page-title">
+        <p className="brand">EasyBooking</p>
+        <h1 id="page-title">
+          {registration ? 'Créer un compte' : 'Connexion'}
+        </h1>
+        {notice && <p className="notice" role="status">{notice}</p>}
+        <form key={String(registration)} onSubmit={submit}>
+          {registration && (
+            <label>
+              Nom
+              <input name="name" autoComplete="name" required />
+            </label>
+          )}
+          <label>
+            Adresse e-mail
+            <input name="email" type="email" autoComplete="email" value={email}
+              onChange={(event) => setEmail(event.target.value)} required />
+          </label>
+          <label>
+            Mot de passe
+            <input name="password" type="password" required
+              minLength={registration ? 8 : undefined}
+              autoComplete={registration ? 'new-password' : 'current-password'}
+              aria-describedby={registration ? 'password-hint' : undefined} />
+          </label>
+          {registration && <small id="password-hint">8 caractères minimum.</small>}
+          {error && <p className="error" role="alert">{error}</p>}
+          <button type="submit" disabled={pending}>
+            {registration ? 'Créer mon compte' : 'Se connecter'}
+          </button>
+        </form>
+        <button type="button" className="link" onClick={changeForm} disabled={pending}>
+          {registration ? 'Déjà un compte ? Se connecter' : 'Créer un compte'}
         </button>
+        <p className="muted demo">Démo locale. Utilise des identifiants fictifs.</p>
       </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </main>
   )
 }
 
