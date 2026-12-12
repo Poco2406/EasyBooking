@@ -57,3 +57,44 @@ button:disabled { opacity: .65; cursor: wait; }
 .error { margin: 0; background: #fcecec; color: #8e2525; }
 .muted, small { color: #4a5b70; }
 .demo { margin-bottom: 0; font-size: .85rem; }
+
+.toast {
+  position: fixed;
+  z-index: 20;
+  top: 1rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(36rem, calc(100vw - 2rem));
+  padding: .9rem 1rem .9rem 1.15rem;
+  border: 1px solid transparent;
+  border-radius: .9rem;
+  box-shadow: 0 .75rem 2rem #14283f24;
+  font-weight: 650;
+  transform: translateX(-50%);
+  animation: toast-enter .22s ease-out;
+}
+
+.toast-success { border-color: #b7dfc0; background: #effaf1; color: #205b32; }
+.toast-farewell { border-color: #efc0c0; background: #fff1f1; color: #922f35; }
+.toast-close { padding: .1rem .45rem; background: transparent; color: inherit; font-size: 1.4rem; line-height: 1; }
+
+.password-help { display: grid; gap: .45rem; margin-top: -.5rem; }
+.password-checklist { display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; font-size: .9rem; }
+.password-checklist li { display: flex; align-items: center; gap: .5rem; }
+.password-check { display: inline-grid; width: 1.2rem; height: 1.2rem; place-items: center; border-radius: 50%; font-size: .8rem; font-weight: 800; }
+.password-checklist .is-pending { color: #59697c; }
+.password-checklist .is-pending .password-check { color: #59697c; background: #edf2f8; }
+.password-checklist .is-valid { color: #216239; }
+.password-checklist .is-valid .password-check { background: #ddf3e2; }
+
+@keyframes toast-enter {
+  from { opacity: 0; transform: translate(-50%, -.5rem); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}
