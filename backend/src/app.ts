@@ -3,6 +3,8 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
+import roomRoutes from "./routes/roomRoutes";
+import authRoutes from "./routes/authRoutes";
 
 dotenv.config();
 
@@ -17,6 +19,9 @@ app.use(cors({
 
 app.use(express.json());
 app.use(cookieParser());
+
+app.use("/api/rooms", roomRoutes);
+app.use("/api/auth", authRoutes);
 
 app.get("/", (req, res) => {
     res.json({
