@@ -2,7 +2,14 @@ const defaultApiBase = `http://${window.location.hostname || 'localhost'}:3000/a
 const apiBase = `${import.meta.env.VITE_API_URL ?? defaultApiBase}`.replace(/\/$/, '')
 
 type ApiResponse<T> = { success: boolean; data: T; message?: string }
-class ApiError extends Error { constructor(message: string, readonly status: number) { super(message) } }
+class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${apiBase}${path}`, {

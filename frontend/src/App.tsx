@@ -4,17 +4,9 @@ import { getSession, register, signIn, signOut } from './api'
 import type { Account } from './api'
 import Toast from './Toast'
 import type { ToastMessage } from './Toast'
+import { getPasswordCriteria, isPasswordValid } from './passwordRules'
 import SallesEtReservations from './salle-reservation'
 import './App.css'
-
-function passwordCriteria(value: string) {
-  return [
-    { label: '8 caractères minimum', valid: value.length >= 8 },
-    { label: 'Une lettre majuscule', valid: /[A-Z]/.test(value) },
-    { label: 'Une lettre minuscule', valid: /[a-z]/.test(value) },
-    { label: 'Un chiffre', valid: /[0-9]/.test(value) },
-  ]
-}
 
 function App() {
   const [account, setAccount] = useState<Account | null>(null)
@@ -50,7 +42,7 @@ function App() {
       setError('Saisis ton nom.')
       return
     }
-    if (registration && !passwordCriteria(password).every((criterion) => criterion.valid)) {
+    if (registration && !isPasswordValid(password)) {
       setError('Ton mot de passe ne respecte pas encore tous les critères.')
       return
     }
@@ -93,8 +85,8 @@ function App() {
   if (!sessionReady) return <main className="page"><p role="status">Chargement…</p></main>
   if (account) return <><Toast toast={toast} onDismiss={() => setToast(null)} /><SallesEtReservations account={account} onLogout={logout} /></>
 
-  const criteria = passwordCriteria(password)
-  const passwordIsValid = criteria.every((criterion) => criterion.valid)
+  const criteria = getPasswordCriteria(password)
+  const passwordIsValid = isPasswordValid(password)
 
   return (
     <>
@@ -130,8 +122,8 @@ function App() {
               <div className="password-help">
                 <small id="password-hint">Le mot de passe doit respecter ces critères :</small>
                 <ul id="password-requirements" className="password-checklist" aria-label="Critères du mot de passe" aria-live="polite">
-                  {criteria.map(({ label, valid }) => (
-                    <li key={label} className={valid ? 'is-valid' : 'is-pending'}>
+                  {criteria.map(({ id, label, valid }) => (
+                    <li key={id} className={valid ? 'is-valid' : 'is-pending'}>
                       <span className="password-check" aria-hidden="true">{valid ? '✓' : '○'}</span>
                       {label}
                     </li>

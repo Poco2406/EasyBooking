@@ -36,12 +36,14 @@ export default function SallesEtReservations({ account, onLogout }: { account: A
   const [maxPrice, setMaxPrice] = useState('')
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null)
   const [loading, setLoading] = useState(true)
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState(true)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
   const equipmentOptions = useMemo(() => [...new Set(rooms.flatMap((room) => room.equipment))].sort(), [rooms])
-  const visibleRooms = availableRooms.filter((room) =>
+  const datesValid = Boolean(checkIn && checkOut && checkOut > checkIn)
+  const dateError = datesValid ? '' : 'La date de départ doit être après la date d’arrivée.'
+  const visibleRooms = (datesValid ? availableRooms : []).filter((room) =>
     (!category || room.category === category) && (!maxPrice || room.pricePerNight <= Number(maxPrice)),
   )
 
@@ -55,15 +57,8 @@ export default function SallesEtReservations({ account, onLogout }: { account: A
 
   useEffect(() => {
     let active = true
-    if (!checkIn || !checkOut || checkOut <= checkIn) {
-      setAvailableRooms([])
-      setError('La date de départ doit être après la date d’arrivée.')
-      setPending(false)
-      return () => { active = false }
-    }
+    if (!datesValid) return () => { active = false }
 
-    setError('')
-    setPending(true)
     const timer = window.setTimeout(async () => {
       try {
         const available = await getAvailableRooms(
@@ -80,7 +75,7 @@ export default function SallesEtReservations({ account, onLogout }: { account: A
       active = false
       window.clearTimeout(timer)
     }
-  }, [checkIn, checkOut, capacity, equipment])
+  }, [checkIn, checkOut, capacity, equipment, datesValid])
 
   async function confirmBooking(room: Room) {
     setPending(true)
@@ -131,20 +126,20 @@ export default function SallesEtReservations({ account, onLogout }: { account: A
       <main className="workspace-main">
         <h1>{page === 'rooms' ? 'Trouver une chambre' : 'Mes réservations'}</h1>
         {notice && <p className="notice" role="status">{notice}</p>}
-        {error && <p className="error" role="alert">{error}</p>}
+        {(dateError || error) && <p className="error" role="alert">{dateError || error}</p>}
         {page === 'rooms' ? (
           <>
             <div className="filters">
-              <label>Arrivée<input type="date" min={dateAfter(0)} value={checkIn} required onChange={(event) => { setCheckIn(event.target.value); setSelectedRoom(null) }} /></label>
-              <label>Départ<input type="date" min={checkIn || dateAfter(1)} value={checkOut} required onChange={(event) => { setCheckOut(event.target.value); setSelectedRoom(null) }} /></label>
-              <label>Voyageurs<select value={capacity} onChange={(event) => { setCapacity(Number(event.target.value)); setSelectedRoom(null) }}>
+              <label>Arrivée<input type="date" min={dateAfter(0)} value={checkIn} required onChange={(event) => { const next = event.target.value; setCheckIn(next); setPending(Boolean(next && checkOut && checkOut > next)); setError(''); setSelectedRoom(null) }} /></label>
+              <label>Départ<input type="date" min={checkIn || dateAfter(1)} value={checkOut} required onChange={(event) => { const next = event.target.value; setCheckOut(next); setPending(Boolean(checkIn && next && next > checkIn)); setError(''); setSelectedRoom(null) }} /></label>
+              <label>Voyageurs<select value={capacity} onChange={(event) => { setCapacity(Number(event.target.value)); setPending(true); setError(''); setSelectedRoom(null) }}>
                 {[1, 2, 3, 4].map((size) => <option key={size} value={size}>{size} personne{size > 1 ? 's' : ''}</option>)}
               </select></label>
               <label>Catégorie<select value={category} onChange={(event) => { setCategory(event.target.value); setSelectedRoom(null) }}>
                 <option value="">Toutes les catégories</option>
                 {Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select></label>
-              <label>Équipement<select value={equipment} onChange={(event) => { setEquipment(event.target.value); setSelectedRoom(null) }}>
+              <label>Équipement<select value={equipment} onChange={(event) => { setEquipment(event.target.value); setPending(true); setError(''); setSelectedRoom(null) }}>
                 <option value="">Tous les équipements</option>
                 {equipmentOptions.map((item) => <option key={item} value={item}>{item}</option>)}
               </select></label>
@@ -178,7 +173,7 @@ export default function SallesEtReservations({ account, onLogout }: { account: A
               </div>
               </>
             )}
-            {!loading && !pending && !visibleRooms.length && <p className="empty">Aucune chambre disponible pour ces dates et ces critères.</p>}
+            {!loading && datesValid && !pending && !visibleRooms.length && <p className="empty">Aucune chambre disponible pour ces dates et ces critères.</p>}
           </>
         ) : (
           <section className="history-group">
