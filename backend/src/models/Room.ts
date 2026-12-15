@@ -1,8 +1,12 @@
+
 import mongoose, { Schema, Document } from "mongoose";
 
 export interface IRoom extends Document {
+    roomNumber: string;
     name: string;
+    category: "standard" | "superior" | "family" | "deluxe";
     capacity: number;
+    pricePerNight: number;
     description: string;
     equipment: string[];
     image: string;
@@ -11,17 +15,35 @@ export interface IRoom extends Document {
 
 const roomSchema = new Schema<IRoom>(
     {
-        name: {
+        roomNumber: {
             type: String,
             required: true,
             unique: true,
             trim: true
         },
 
+        name: {
+            type: String,
+            required: true,
+            trim: true
+        },
+
+        category: {
+            type: String,
+            enum: ["standard", "superior", "family", "deluxe"],
+            required: true
+        },
+
         capacity: {
             type: Number,
             required: true,
             min: 1
+        },
+
+        pricePerNight: {
+            type: Number,
+            required: true,
+            min: 0
         },
 
         description: {
